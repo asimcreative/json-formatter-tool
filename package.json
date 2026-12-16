@@ -1,0 +1,34 @@
+{
+  "name": "json-formatter-tool",
+  "version": "1.0.0",
+  "description": "Format, minify and validate JSON with exact error line and column, browse it as a tree, copy paths, and convert JSON to YAML or CSV. Runs entirely in the browser.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "npx serve ."
+  },
+  "keywords": [
+    "json formatter",
+    "json validator",
+    "json beautifier",
+    "json minify",
+    "json viewer",
+    "json to yaml",
+    "json to csv",
+    "jsonpath"
+  ],
+  "author": "Muhammad Asim Saleem (https://www.asimsaleem.dev)",
+  "license": "MIT",
+  "homepage": "https://asimcreative.github.io/json-formatter-tool/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/asimcreative/json-formatter-tool.git"
+  },
+  "bugs": {
+    "url": "https://github.com/asimcreative/json-formatter-tool/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
