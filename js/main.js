@@ -2,7 +2,7 @@ import { parseJson, errorContext, lineColumnToOffset, stripBom } from './lib/par
 import { tryParseYaml } from './lib/yaml-parse.js';
 import { indentUnit, reformatJson, stringifyJson, sortKeysDeep } from './lib/format.js';
 import { highlightJson } from './lib/highlight.js';
-import { utf8Length, formatBytes, lineCount, liveDelay, LIMITS } from './lib/size.js';
+import { utf8Length, formatBytes, lineCount, liveDelay, previewText, LIMITS } from './lib/size.js';
 import { countNodes } from './lib/tree-model.js';
 import { toJsonPath, toJsPath, valueAt } from './lib/path.js';
 import { toYaml } from './lib/yaml-emit.js';
@@ -323,8 +323,18 @@ function fillCode(pre, output, highlight) {
     code.replaceChildren(el('span', { class: 'problem', text: output.problem }));
     return;
   }
-  if (highlight && output.text.length <= LIMITS.highlight) code.innerHTML = highlightJson(output.text);
-  else code.textContent = output.text;
+  const preview = previewText(output.text);
+  if (highlight && preview.text.length <= LIMITS.highlight) code.innerHTML = highlightJson(preview.text);
+  else code.textContent = preview.text;
+  if (preview.truncated) {
+    const more = preview.hiddenLines > 0 ? plural(preview.hiddenLines, 'more line') : `${formatBytes(preview.hiddenChars)} more`;
+    code.append(
+      el('span', {
+        class: 'placeholder truncated',
+        text: `\n… ${more} not shown to keep the page fast. Copy or Download gives you the full output.`,
+      }),
+    );
+  }
 }
 
 function renderOutput() {
@@ -371,11 +381,12 @@ function renderTree() {
     /** @type {HTMLButtonElement} */ ($(id)).disabled = !usable;
   }
 
+  $('tree').hidden = !usable;
+  $('tree-empty').hidden = usable;
+
   if (!usable) {
     tree.clear();
-    $('tree').append(
-      el('li', { class: 'tree-note', role: 'none', text: result ? 'Fix the error in the input to browse the tree.' : 'The tree appears here.' }),
-    );
+    $('tree-empty').textContent = result ? 'Fix the error in the input to browse the tree.' : 'The tree appears here.';
     state.selectedPath = [];
     $('path-text').textContent = toJsonPath([]);
     return;

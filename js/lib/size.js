@@ -70,7 +70,45 @@ export const LIMITS = {
   highlight: 300_000,
   /** Above this many lines, skip the line-number gutter. */
   gutterLines: 50_000,
+  /** Output previews show at most this many lines ... */
+  previewLines: 5_000,
+  /** ... and at most this many characters. Copy and download use everything. */
+  previewChars: 400_000,
 };
+
+/**
+ * The start of a long text, cut at a line break where possible. Browsers
+ * slow down badly when a page holds many megabytes of text, so large output
+ * is shown as a preview while copy and download use the full text.
+ *
+ * @param {string} text
+ * @param {number} [maxLines]
+ * @param {number} [maxChars]
+ * @returns {{ text: string, truncated: boolean, hiddenLines: number, hiddenChars: number }}
+ */
+export function previewText(text, maxLines = LIMITS.previewLines, maxChars = LIMITS.previewChars) {
+  let end = 0;
+  let lines = 0;
+  while (lines < maxLines) {
+    const next = text.indexOf('\n', end);
+    if (next === -1 || next >= maxChars) {
+      end = next === -1 && text.length <= maxChars ? text.length : Math.min(text.length, maxChars);
+      break;
+    }
+    end = next + 1;
+    lines++;
+  }
+
+  if (end >= text.length) return { text, truncated: false, hiddenLines: 0, hiddenChars: 0 };
+  const shown = text.slice(0, end);
+  const rest = text.slice(end);
+  return {
+    text: shown,
+    truncated: true,
+    hiddenLines: lineCount(rest) - (shown.endsWith('\n') ? 0 : 1),
+    hiddenChars: rest.length,
+  };
+}
 
 /**
  * How long to wait after typing before validating, or null for manual.

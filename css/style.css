@@ -739,6 +739,10 @@ fieldset {
 }
 
 
+.toast.is-error .icon {
+  color: var(--bad);
+}
+
 /* ---------- Motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1126,13 +1130,19 @@ kbd {
   white-space: normal;
 }
 
+.code-output .truncated {
+  display: block;
+  margin-top: 8px;
+  white-space: pre-wrap;
+}
+
 .code-output .problem {
   color: var(--bad);
   font-family: var(--font);
   white-space: pre-wrap;
 }
 
-#panel-tree .tree,
+#panel-tree .tree:not(.tree-empty),
 #panel-csv .code-output {
   height: clamp(280px, 50vh, 560px);
 }
@@ -1308,11 +1318,12 @@ kbd {
   border-color: var(--accent-strong);
 }
 
-.tree-note {
-  padding: 4px 6px;
+.tree-empty {
+  margin: 0;
+  padding: 14px 16px;
   color: var(--text-faint);
   font-family: var(--font);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .tree-hint {
