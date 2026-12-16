@@ -44,7 +44,7 @@ test('writes empty containers compactly, even with inner whitespace', () => {
 test('formats top-level scalars and strips a byte order mark', () => {
   assert.equal(formatJson('  42 '), '42');
   assert.equal(formatJson('"x"'), '"x"');
-  assert.equal(minifyJson('﻿[1, 2]'), '[1,2]');
+  assert.equal(minifyJson('\ufeff[1, 2]'), '[1,2]');
 });
 
 test('reformatJson with an empty unit minifies', () => {
