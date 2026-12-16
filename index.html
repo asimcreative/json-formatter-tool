@@ -238,6 +238,10 @@
                 <input type="checkbox" id="csv-flatten" checked>
                 <span>Flatten nested objects</span>
               </label>
+              <label class="check" title="Puts a ' in front of text cells that start with =, +, -, @, a tab or a carriage return, so Excel, LibreOffice and Google Sheets do not run them as formulas">
+                <input type="checkbox" id="csv-formula-guard" checked>
+                <span>Protect against spreadsheet formulas</span>
+              </label>
               <p class="hint csv-source" id="csv-source"></p>
             </div>
             <pre class="code-output" id="out-csv" tabindex="0" aria-label="CSV output"><code></code></pre>
@@ -285,7 +289,7 @@
           </div>
           <div>
             <h3>Does formatting change my numbers or key order?</h3>
-            <p>Format and minify work on the text itself, so big numbers, key order and even duplicate keys stay exactly as written. Sorting keys and converting to YAML or CSV read the data first, which rounds numbers beyond about 15 to 17 significant digits.</p>
+            <p>Format and minify work on the text itself, so big numbers, key order and even duplicate keys stay exactly as written. Sort keys, the tree, YAML and CSV read the data first, but numbers that JavaScript would round (such as <code>12345678901234567890</code> or <code>0.10000000000000000001</code>) are kept exactly as written there too. Duplicate keys keep only the last value in those views.</p>
           </div>
           <div>
             <h3>How big a file can it handle?</h3>

@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.1 - 2026-12-16
+
+### Fixed
+
+- Sort keys, the tree, YAML and CSV no longer round numbers that a JavaScript number cannot hold exactly (such as `12345678901234567890`, `0.10000000000000000001` or `1e400`). They are kept with their original text and written out exactly; the status line says how many were kept. YAML input keeps such numbers too, including `0x` and `0o` integers.
+- README and the help text now describe exactly which views keep numbers exactly and how YAML writes them.
+
+### Security
+
+- JSON to CSV now guards against spreadsheet formula injection, on by default with a visible *Protect against spreadsheet formulas* option. Text cells (header names included) starting with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'`. JSON numbers and strings that are just a plain number, such as `-5`, are left alone. The output line says how many cells were changed.
+
 ## 1.0.0 - 2026-12-16
 
 ### Added

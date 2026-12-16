@@ -1,6 +1,6 @@
 {
   "name": "json-formatter-tool",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Format, minify and validate JSON with exact error line and column, browse it as a tree, copy paths, and convert JSON to YAML or CSV. Runs entirely in the browser.",
   "type": "module",
   "private": true,

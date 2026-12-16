@@ -19,7 +19,12 @@
  * for indentation, and .inf / .nan, which JSON cannot represent.
  *
  * Nothing is ever executed: tags such as !!python/object are refused.
+ *
+ * Numbers that a JavaScript number cannot hold exactly (such as
+ * 12345678901234567890) are returned as JsonNumber objects.
  */
+
+import { isExactNumber, JsonNumber, toJsonNumberText } from './json-number.js';
 
 export class YamlError extends Error {
   /**
@@ -604,10 +609,16 @@ export function resolvePlain(text, lineIndex = 0, column = 1) {
   if (text === '' || text === '~' || text === 'null' || text === 'Null' || text === 'NULL') return null;
   if (text === 'true' || text === 'True' || text === 'TRUE') return true;
   if (text === 'false' || text === 'False' || text === 'FALSE') return false;
-  if (/^[-+]?[0-9]+$/.test(text)) return Number(text);
-  if (/^0o[0-7]+$/.test(text)) return Number.parseInt(text.slice(2), 8);
-  if (/^0x[0-9a-fA-F]+$/.test(text)) return Number.parseInt(text.slice(2), 16);
-  if (/^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$/.test(text)) return Number(text);
+  if (
+    /^[-+]?[0-9]+$/.test(text) ||
+    /^0o[0-7]+$/.test(text) ||
+    /^0x[0-9a-fA-F]+$/.test(text) ||
+    /^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$/.test(text)
+  ) {
+    // Numbers a JavaScript number cannot hold exactly keep their exact value.
+    const json = /** @type {string} */ (toJsonNumberText(text));
+    return isExactNumber(json) ? Number(json) : new JsonNumber(json);
+  }
   if (/^[-+]?\.(inf|Inf|INF)$/.test(text) || /^\.(nan|NaN|NAN)$/.test(text)) {
     throw new YamlError(`'${text}' cannot be represented in JSON`, lineIndex + 1, column);
   }
