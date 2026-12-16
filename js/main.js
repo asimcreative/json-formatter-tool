@@ -1,4 +1,4 @@
-import { parseJson, errorContext, lineColumnToOffset } from './lib/parse.js';
+import { parseJson, errorContext, lineColumnToOffset, stripBom } from './lib/parse.js';
 import { tryParseYaml } from './lib/yaml-parse.js';
 import { indentUnit, reformatJson, stringifyJson, sortKeysDeep } from './lib/format.js';
 import { highlightJson } from './lib/highlight.js';
@@ -10,7 +10,7 @@ import { toCsv, findTablePath, CsvError } from './lib/csv.js';
 import { actionFor } from './lib/shortcuts.js';
 import { initTheme } from './ui/theme.js';
 import { el, icon, showToast, announce, copyWithToast, downloadText } from './ui/dom.js';
-import { createEditor } from './ui/editor.js';
+import { createEditor, setupFileInput } from './ui/editor.js';
 import { initTabs } from './ui/tabs.js';
 import { createTreeView } from './ui/tree-view.js';
 
@@ -76,6 +76,8 @@ const state = {
   treeSource: undefined,
   /** @type {Array<string | number>} */
   selectedPath: [],
+  /** Name used for downloads, from the opened file. */
+  fileBase: 'data',
 };
 
 // ----- Elements -----
@@ -422,7 +424,7 @@ function downloadOutput() {
     showToast('Nothing to download yet', 'alert');
     return;
   }
-  const base = 'data';
+  const base = state.fileBase;
   if (state.tab === 'yaml') {
     downloadText(output.text, `${base}.yaml`, 'application/yaml');
     showToast(`Saved ${base}.yaml`);
@@ -455,7 +457,75 @@ $('goto-error').addEventListener('click', () => {
   if (state.result && !state.result.ok) editor.goTo(state.result.error.line, state.result.error.column);
 });
 
+// ----- Files and sample -----
+
+const MAX_FILE_BYTES = 200 * 1024 * 1024;
+
+/** @param {File} file */
+async function loadFile(file) {
+  if (file.size > MAX_FILE_BYTES) {
+    showToast(`${file.name} is ${formatBytes(file.size)}, which is too large to open in a browser tab.`, 'alert');
+    return;
+  }
+
+  const extension = (file.name.match(/\.([^.]+)$/)?.[1] ?? '').toLowerCase();
+  if (extension === 'yaml' || extension === 'yml') setFormat('yaml');
+  else if (extension === 'json' || extension === 'geojson') setFormat('json');
+
+  let text;
+  try {
+    text = stripBom(await file.text());
+  } catch {
+    showToast(`Could not read ${file.name}`, 'alert');
+    return;
+  }
+
+  state.fileBase = file.name.replace(/\.[^.]+$/, '') || 'data';
+  editor.value = text;
+  $('file-info').textContent = `${file.name} · ${formatBytes(file.size)}.`;
+  analyze({ announceResult: true });
+  announce(`Opened ${file.name}, ${formatBytes(file.size)}. ${statusSummary()}`);
+}
+
+function statusSummary() {
+  const result = state.result;
+  const name = FORMAT_NAME[state.format];
+  if (state.pending) return 'Press Format to check it.';
+  if (!result) return 'The file is empty.';
+  if (result.ok) return `Valid ${name}.`;
+  return `Invalid ${name} at line ${result.error.line}, column ${result.error.column}: ${result.error.message}`;
+}
+
+const SAMPLE = {
+  team: 'Platform',
+  updated: '2026-12-16T09:30:00Z',
+  active: true,
+  budget: 125000.5,
+  lead: { name: 'Ada Lovelace', email: 'ada@example.com', 'start date': '2024-03-01' },
+  members: [
+    { id: 1, name: 'Alan Turing', role: 'Engineer', skills: ['go', 'sql'], location: { city: 'London', remote: false } },
+    { id: 2, name: 'Grace Hopper', role: 'Architect', skills: ['cobol', 'compilers'], location: { city: 'Arlington', remote: true } },
+    { id: 3, name: 'Katherine Johnson', role: 'Analyst', skills: [], location: { city: 'Hampton', remote: true }, notes: null },
+  ],
+  settings: { theme: 'dark', retries: 3, timeout_ms: 1500, flags: { beta: false, 'new-ui': true } },
+};
+
+function loadSample() {
+  state.fileBase = 'sample';
+  editor.value = state.format === 'yaml' ? toYaml(SAMPLE) : JSON.stringify(SAMPLE);
+  $('file-info').textContent = '';
+  state.mode = 'pretty';
+  analyze({ announceResult: true });
+}
+
+const fileInput = /** @type {HTMLInputElement} */ ($('file-input'));
+setupFileInput({ dropTarget: $('editor'), fileInput, onFile: loadFile });
+$('open-btn').addEventListener('click', () => fileInput.click());
+$('sample-btn').addEventListener('click', loadSample);
+
 $('clear-btn').addEventListener('click', () => {
+  state.fileBase = 'data';
+  $('file-info').textContent = '';
   editor.value = '';
   analyze();
   textarea.focus();
@@ -541,6 +611,7 @@ document.addEventListener('keydown', (event) => {
   if (action === 'format') run('pretty');
   else if (action === 'minify') run('minified');
   else if (action === 'copy') copyOutput();
+  else if (action === 'open') fileInput.click();
   else if (action === 'download') downloadOutput();
   else if (action.startsWith('tab-')) tabs.select(action.slice(4), { focus: true });
 });
