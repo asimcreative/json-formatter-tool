@@ -5,11 +5,17 @@
  * when that fails do we run our own scanner over the text to find the first
  * offending character and describe the problem in plain words, because the
  * native messages differ between browsers and rarely give a line number.
+ *
+ * Numbers that a JavaScript number cannot hold exactly (such as
+ * 12345678901234567890) are kept as JsonNumber objects with their original
+ * text; see json-number.js.
  */
+
+import { parseKeepingNumbers } from './json-number.js';
 
 /**
  * @typedef {{ message: string, offset: number, line: number, column: number }} JsonError
- * @typedef {{ ok: true, value: unknown } | { ok: false, error: JsonError }} ParseResult
+ * @typedef {{ ok: true, value: unknown, inexact?: number } | { ok: false, error: JsonError }} ParseResult
  */
 
 const BOM = 0xfeff;
@@ -24,7 +30,8 @@ export function parseJson(text) {
   const source = stripBom(text);
 
   try {
-    return { ok: true, value: JSON.parse(source) };
+    const { value, inexact } = parseKeepingNumbers(source);
+    return { ok: true, value, inexact };
   } catch (nativeError) {
     const found = findSyntaxError(source) ?? {
       // The scanner accepted the text, so the engine failed for another

@@ -8,6 +8,8 @@
  * unusual falls back to double quotes with JSON escapes, which YAML accepts.
  */
 
+import { isJsonNumber, yamlNumberText } from './json-number.js';
+
 const RESERVED_WORDS = new Set([
   '~', 'null', 'Null', 'NULL', 'true', 'True', 'TRUE', 'false', 'False', 'FALSE',
   'y', 'Y', 'yes', 'Yes', 'YES', 'n', 'N', 'no', 'No', 'NO',
@@ -63,6 +65,8 @@ export function quote(s) {
 export function scalar(value) {
   if (value === null || value === undefined) return 'null';
   if (typeof value === 'boolean') return value ? 'true' : 'false';
+  // A number too big or too precise for JavaScript, kept exactly as written.
+  if (isJsonNumber(value)) return yamlNumberText(value.text);
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) return 'null';
     if (Object.is(value, -0)) return '-0';
@@ -115,10 +119,11 @@ export function toYaml(value, { indent = 2, sortKeys = false } = {}) {
 
   /** @param {unknown} v */
   const isEmptyOrScalar = (v) =>
-    v === null || typeof v !== 'object' || (Array.isArray(v) ? v.length === 0 : Object.keys(v).length === 0);
+    v === null || typeof v !== 'object' || isJsonNumber(v) || (Array.isArray(v) ? v.length === 0 : Object.keys(v).length === 0);
 
   /** @param {unknown} v */
   const inline = (v) => {
+    if (isJsonNumber(v)) return scalar(v);
     if (Array.isArray(v)) return '[]';
     if (v !== null && typeof v === 'object') return '{}';
     return scalar(v);

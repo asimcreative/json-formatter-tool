@@ -8,8 +8,11 @@
  * round. It expects text that has already been validated.
  *
  * `stringifyJson` serialises a parsed value and is used when the keys must
- * be sorted or the data came from YAML.
+ * be sorted or the data came from YAML. Numbers kept as JsonNumber (see
+ * json-number.js) are written exactly as they were in the input.
  */
+
+import { isJsonNumber } from './json-number.js';
 
 /** @typedef {'2' | '4' | 'tab' | string} IndentOption */
 
@@ -146,6 +149,7 @@ export function stringifyJson(value, { indent = '  ', sortKeys = false } = {}) {
    * @returns {string}
    */
   const write = (node, depth) => {
+    if (isJsonNumber(node)) return node.text;
     if (node === null || typeof node !== 'object') {
       const out = JSON.stringify(node);
       return out === undefined ? 'null' : out;
@@ -184,7 +188,7 @@ export function stringifyJson(value, { indent = '  ', sortKeys = false } = {}) {
  */
 export function sortKeysDeep(value) {
   if (Array.isArray(value)) return /** @type {T} */ (value.map(sortKeysDeep));
-  if (value === null || typeof value !== 'object') return value;
+  if (value === null || typeof value !== 'object' || isJsonNumber(value)) return value;
   const record = /** @type {Record<string, unknown>} */ (value);
   /** @type {Record<string, unknown>} */
   const out = {};

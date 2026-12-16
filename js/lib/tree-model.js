@@ -5,6 +5,8 @@
  * puts a million rows on the page.
  */
 
+import { isJsonNumber } from './json-number.js';
+
 export const GROUP_SIZE = 100;
 
 /**
@@ -14,6 +16,7 @@ export const GROUP_SIZE = 100;
 export function kindOf(value) {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'array';
+  if (isJsonNumber(value)) return 'number';
   const type = typeof value;
   if (type === 'object') return 'object';
   if (type === 'string' || type === 'number' || type === 'boolean') return type;
@@ -22,7 +25,7 @@ export function kindOf(value) {
 
 /** @param {unknown} value */
 export function isContainer(value) {
-  return value !== null && typeof value === 'object';
+  return value !== null && typeof value === 'object' && !isJsonNumber(value);
 }
 
 /**
@@ -66,7 +69,7 @@ export function summarize(value) {
  * @returns {string}
  */
 export function previewScalar(value, max = 200) {
-  const text = JSON.stringify(value) ?? 'null';
+  const text = isJsonNumber(value) ? value.text : (JSON.stringify(value) ?? 'null');
   if (text.length <= max) return text;
   return text.slice(0, Math.max(1, max - 2)) + '…' + (typeof value === 'string' ? '"' : '');
 }
