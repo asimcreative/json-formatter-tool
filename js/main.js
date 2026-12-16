@@ -20,7 +20,7 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 // ----- Preferences (formatting choices only; the input is never stored) -----
 
 const PREFS_KEY = 'jft-prefs';
-const DEFAULT_PREFS = { indent: '2', sortKeys: false, csvDelimiter: ',', csvFlatten: true };
+const DEFAULT_PREFS = { indent: '2', sortKeys: false, csvDelimiter: ',', csvFlatten: true, csvFormulaGuard: true };
 
 /** @returns {typeof DEFAULT_PREFS} */
 function loadPrefs() {
@@ -31,6 +31,7 @@ function loadPrefs() {
       sortKeys: saved.sortKeys === true,
       csvDelimiter: [',', ';', 'tab'].includes(saved.csvDelimiter) ? saved.csvDelimiter : DEFAULT_PREFS.csvDelimiter,
       csvFlatten: saved.csvFlatten !== false,
+      csvFormulaGuard: saved.csvFormulaGuard !== false,
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -50,7 +51,7 @@ const prefs = loadPrefs();
 // ----- State -----
 
 /**
- * @typedef {{ ok: true, value: unknown } | { ok: false, error: { message: string, line: number, column: number, offset: number } }} Result
+ * @typedef {{ ok: true, value: unknown, inexact?: number } | { ok: false, error: { message: string, line: number, column: number, offset: number } }} Result
  */
 
 const state = {
@@ -93,11 +94,13 @@ const outputMeta = $('output-meta');
 
 const csvDelimiterSelect = /** @type {HTMLSelectElement} */ ($('csv-delimiter'));
 const csvFlattenBox = /** @type {HTMLInputElement} */ ($('csv-flatten'));
+const csvFormulaGuardBox = /** @type {HTMLInputElement} */ ($('csv-formula-guard'));
 
 indentSelect.value = prefs.indent;
 sortKeysBox.checked = prefs.sortKeys;
 csvDelimiterSelect.value = prefs.csvDelimiter;
 csvFlattenBox.checked = prefs.csvFlatten;
+csvFormulaGuardBox.checked = prefs.csvFormulaGuard;
 
 initTheme(/** @type {HTMLButtonElement} */ ($('theme-toggle')));
 
@@ -203,6 +206,8 @@ function renderStatus() {
       formatBytes(utf8Length(state.source)),
       plural(lineCount(state.source), 'line'),
     ];
+    // Numbers JavaScript would round are kept exactly in every view.
+    if (result.inexact) details.push(`${plural(result.inexact, 'big or precise number')} kept exactly`);
     statusBox.replaceChildren(statusLine('check', [el('strong', { text: `Valid ${name}` }), ` · ${details.join(' · ')}`]));
     return;
   }
@@ -297,11 +302,15 @@ function csvOutput() {
   }
   source.textContent = path.length > 0 ? `Rows from ${toJsonPath(path)}` : 'Rows from the top-level array';
   try {
-    const { csv, rows, columns } = toCsv(valueAt(value, path), {
+    const { csv, rows, columns, guarded } = toCsv(valueAt(value, path), {
       delimiter: prefs.csvDelimiter === 'tab' ? '\t' : prefs.csvDelimiter,
       flatten: prefs.csvFlatten,
+      formulaGuard: prefs.csvFormulaGuard,
     });
-    return { text: csv, meta: `CSV · ${plural(rows, 'row')} × ${plural(columns.length, 'column')} · ${formatBytes(utf8Length(csv))}` };
+    const parts = [`CSV · ${plural(rows, 'row')} × ${plural(columns.length, 'column')}`];
+    if (guarded > 0) parts.push(`${plural(guarded, 'cell')} given a leading ' against formulas`);
+    parts.push(formatBytes(utf8Length(csv)));
+    return { text: csv, meta: parts.join(' · ') };
   } catch (error) {
     if (error instanceof CsvError) return { problem: error.message };
     throw error;
@@ -589,6 +598,13 @@ csvDelimiterSelect.addEventListener('change', () => {
 
 csvFlattenBox.addEventListener('change', () => {
   prefs.csvFlatten = csvFlattenBox.checked;
+  savePrefs();
+  state.cache.delete('csv');
+  renderOutput();
+});
+
+csvFormulaGuardBox.addEventListener('change', () => {
+  prefs.csvFormulaGuard = csvFormulaGuardBox.checked;
   savePrefs();
   state.cache.delete('csv');
   renderOutput();

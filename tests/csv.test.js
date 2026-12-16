@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toCsv, flattenObject, cellText, escapeCell, findTablePath, CsvError } from '../js/lib/csv.js';
+import { toCsv, flattenObject, cellText, escapeCell, findTablePath, CsvError, guardFormula, needsFormulaGuard } from '../js/lib/csv.js';
 
 test('writes a header and one row per object', () => {
   const { csv, rows, columns } = toCsv([
@@ -77,4 +77,31 @@ test('findTablePath finds the first array of objects', () => {
   assert.deepEqual(findTablePath({ tags: ['a'], users: [{ id: 1 }] }), ['users']);
   assert.equal(findTablePath({ a: 1 }), null);
   assert.equal(findTablePath('x'), null);
+});
+
+test('guards text that a spreadsheet would run as a formula', () => {
+  const { csv, guarded } = toCsv([
+    { name: '=HYPERLINK("http://example.com","x")', balance: -5, note: '-5', tag: '@team', cmd: '+cmd', tab: '\t=1', cr: '\r=1' },
+  ]);
+  assert.equal(
+    csv,
+    'name,balance,note,tag,cmd,tab,cr\r\n' + '"\'=HYPERLINK(""http://example.com"",""x"")",-5,-5,\'@team,\'+cmd,\'\t=1,"\'\r=1"\r\n',
+  );
+  assert.equal(guarded, 5);
+});
+
+test('formula guard: plain-number strings, JSON numbers and other values stay as they are', () => {
+  for (const text of ['-5', '+5', '-3.25', '+923001234567', '1e3']) assert.equal(needsFormulaGuard(text), false, text);
+  for (const text of ['-5+5', '-', '- 5', '@', '=1', '+1+1']) assert.equal(needsFormulaGuard(text), true, text);
+  assert.equal(needsFormulaGuard(-5), false);
+  assert.equal(guardFormula('a=b'), 'a=b');
+  assert.equal(guardFormula('=1'), "'=1");
+  assert.equal(toCsv([{ a: [1, '=x'], b: true, c: null }]).csv, 'a,b,c\r\n"[1,""=x""]",true,\r\n');
+});
+
+test('formula guard covers header names and can be turned off', () => {
+  assert.equal(toCsv([{ '=x': 1 }]).csv, "'=x\r\n1\r\n");
+  const off = toCsv([{ '=x': '=1+1' }], { formulaGuard: false });
+  assert.equal(off.csv, '=x\r\n=1+1\r\n');
+  assert.equal(off.guarded, 0);
 });
