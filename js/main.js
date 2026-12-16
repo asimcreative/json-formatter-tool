@@ -1,13 +1,15 @@
 import { parseJson, errorContext } from './lib/parse.js';
-import { indentUnit, reformatJson, stringifyJson } from './lib/format.js';
+import { indentUnit, reformatJson, stringifyJson, sortKeysDeep } from './lib/format.js';
 import { highlightJson } from './lib/highlight.js';
 import { utf8Length, formatBytes, lineCount, liveDelay, LIMITS } from './lib/size.js';
 import { countNodes } from './lib/tree-model.js';
+import { toJsonPath, toJsPath, valueAt } from './lib/path.js';
 import { actionFor } from './lib/shortcuts.js';
 import { initTheme } from './ui/theme.js';
 import { el, icon, showToast, announce, copyWithToast, downloadText } from './ui/dom.js';
 import { createEditor } from './ui/editor.js';
 import { initTabs } from './ui/tabs.js';
+import { createTreeView } from './ui/tree-view.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -61,6 +63,14 @@ const state = {
   cache: new Map(),
   /** @type {boolean | null} */
   lastValid: null,
+  /** The value the tree shows (sorted when "Sort keys" is on), built on demand. */
+  /** @type {{ value: unknown } | null} */
+  view: null,
+  /** Identifies what the tree currently shows, so it is rebuilt only when needed. */
+  /** @type {unknown} */
+  treeSource: undefined,
+  /** @type {Array<string | number>} */
+  selectedPath: [],
 };
 
 // ----- Elements -----
@@ -100,6 +110,7 @@ function analyze({ announceResult = false } = {}) {
   clearTimeout(liveTimer);
   state.source = editor.value;
   state.cache.clear();
+  state.view = null;
   state.pending = false;
 
   if (state.source.trim() === '') {
@@ -273,6 +284,59 @@ function renderOutput() {
   outputMeta.textContent = output && 'meta' in output ? output.meta : '';
 
   if (state.tab === 'text') fillCode($('out-text'), output, true);
+  if (state.tab === 'tree') renderTree();
+  updateCopyLabel();
+}
+
+// ----- Tree -----
+
+/** The parsed value, with keys sorted when that option is on. */
+function viewValue() {
+  const result = state.result;
+  if (!result || !result.ok) return undefined;
+  if (!state.view) state.view = { value: prefs.sortKeys ? sortKeysDeep(result.value) : result.value };
+  return state.view.value;
+}
+
+const tree = createTreeView(/** @type {HTMLUListElement} */ ($('tree')), {
+  onSelect(segments) {
+    state.selectedPath = segments;
+    $('path-text').textContent = toJsonPath(segments);
+  },
+  onCopyPath(segments) {
+    const path = toJsonPath(segments);
+    copyWithToast(path, path);
+  },
+});
+
+function renderTree() {
+  const result = state.result;
+  if (result && result.ok) viewValue();
+  const source = result && result.ok ? state.view : result;
+  if (source === state.treeSource) return;
+  state.treeSource = source;
+
+  const usable = Boolean(result && result.ok);
+  for (const id of ['expand-all', 'collapse-all', 'copy-path', 'copy-js-path']) {
+    /** @type {HTMLButtonElement} */ ($(id)).disabled = !usable;
+  }
+
+  if (!usable) {
+    tree.clear();
+    $('tree').append(
+      el('li', { class: 'tree-note', role: 'none', text: result ? 'Fix the error in the input to browse the tree.' : 'The tree appears here.' }),
+    );
+    state.selectedPath = [];
+    $('path-text').textContent = toJsonPath([]);
+    return;
+  }
+
+  tree.render(viewValue());
+}
+
+function updateCopyLabel() {
+  const label = $('copy-btn').lastChild;
+  if (label) label.textContent = state.tab === 'tree' ? 'Copy node' : 'Copy';
 }
 
 // ----- Actions -----
@@ -285,11 +349,17 @@ function run(mode) {
 }
 
 function currentOutput() {
-  const output = outputFor(state.tab);
+  const output = outputFor(state.tab === 'tree' ? 'text' : state.tab);
   return output && 'text' in output ? output : null;
 }
 
 async function copyOutput() {
+  if (state.tab === 'tree' && state.result?.ok) {
+    const value = valueAt(viewValue(), state.selectedPath);
+    const unit = state.mode === 'pretty' ? indentUnit(prefs.indent) : '';
+    await copyWithToast(stringifyJson(value, { indent: unit }), `the value at ${toJsonPath(state.selectedPath)}`);
+    return;
+  }
   const output = currentOutput();
   if (!output) {
     showToast('Nothing to copy yet', 'alert');
@@ -344,8 +414,30 @@ sortKeysBox.addEventListener('change', () => {
   prefs.sortKeys = sortKeysBox.checked;
   savePrefs();
   state.cache.clear();
+  state.view = null;
   renderOutput();
   announce(prefs.sortKeys ? 'Keys sorted A to Z.' : 'Original key order.');
+});
+
+$('expand-all').addEventListener('click', () => {
+  const complete = tree.expandAll();
+  if (!complete) showToast('Expanded the first few thousand rows. Open groups one by one to see more.');
+  else announce('Expanded all nodes.');
+});
+
+$('collapse-all').addEventListener('click', () => {
+  tree.collapseAll();
+  announce('Collapsed all nodes.');
+});
+
+$('copy-path').addEventListener('click', () => {
+  const path = toJsonPath(state.selectedPath);
+  copyWithToast(path, path);
+});
+
+$('copy-js-path').addEventListener('click', () => {
+  const path = toJsPath(state.selectedPath);
+  copyWithToast(path, path);
 });
 
 document.addEventListener('keydown', (event) => {
