@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON Formatter &amp; Validator: format, minify, tree view, JSON to YAML and CSV</title>
+  <meta name="description" content="Free online JSON formatter and validator. Beautify or minify JSON, find errors by exact line and column, browse a collapsible tree, copy JSONPath, sort keys and convert JSON to YAML or CSV. Runs entirely in your browser.">
+  <meta name="author" content="Muhammad Asim Saleem">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#030807" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <link rel="canonical" href="https://asimcreative.github.io/json-formatter-tool/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="JSON Formatter &amp; Validator">
+  <meta property="og:title" content="JSON Formatter &amp; Validator: format, validate, tree view, YAML and CSV">
+  <meta property="og:description" content="Beautify, minify and validate JSON with exact error positions, browse it as a tree, copy paths and convert to YAML or CSV. Free, offline, nothing leaves your browser.">
+  <meta property="og:url" content="https://asimcreative.github.io/json-formatter-tool/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="JSON Formatter &amp; Validator">
+  <meta name="twitter:description" content="Format, minify and validate JSON with line and column errors, tree view, JSONPath copy and JSON to YAML / CSV. Runs in your browser.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Apply the saved or system theme before first paint to avoid a flash.
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem('jft-theme'); } catch (e) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M8 3.5H7a2.5 2.5 0 0 0-2.5 2.5v3.5A2.5 2.5 0 0 1 2 12a2.5 2.5 0 0 1 2.5 2.5V18A2.5 2.5 0 0 0 7 20.5h1M16 3.5h1A2.5 2.5 0 0 1 19.5 6v3.5A2.5 2.5 0 0 0 22 12a2.5 2.5 0 0 0-2.5 2.5V18a2.5 2.5 0 0 1-2.5 2.5h-1"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6.5 9.5 17 4 11.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M17.5 6.5l-11 11M6.5 6.5l11 11"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5h.01"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.4A8.5 8.5 0 1 1 10.6 3.5a6.6 6.6 0 0 0 9.9 9.9Z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4M7 8.5l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9L14 3.5Z"/><path d="M14 3.5V9h5.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/></symbol>
+    <symbol id="i-format" viewBox="0 0 24 24"><path d="M4 6h16M8 10h12M8 14h12M4 18h16"/></symbol>
+    <symbol id="i-minify" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4l3 3 3-3M9 20l3-3 3 3"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M7 9.5 12 4.5l5 5M7 14.5l5 5 5-5"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 4.5l5 5 5-5M7 19.5l5-5 5 5"/></symbol>
+    <symbol id="i-path" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a3.5 3.5 0 0 1 0 7h-4a3.5 3.5 0 0 0 0 7h5.5"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.4-1.7M2 9.4a15 15 0 0 1 4.3-2.8M22 9.4A15 15 0 0 0 11 5.6M12 20h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14.5h8"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#input">Skip to the JSON input</a>
+
+  <noscript>
+    <div class="noscript-banner">This tool needs JavaScript. Everything runs locally in your browser; nothing is sent anywhere.</div>
+  </noscript>
+
+  <div class="file-banner" id="file-banner" hidden>
+    This page uses JavaScript modules, which browsers do not load from <code>file://</code>.
+    Run <code>npx serve .</code> in this folder and open the address it prints.
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"/></svg></span>
+        <span class="brand-name">JSON Formatter <span>by Asim Saleem</span></span>
+      </a>
+      <div class="header-actions">
+        <a class="icon-btn" href="https://github.com/asimcreative/json-formatter-tool" aria-label="Source code on GitHub">
+          <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
+        </a>
+        <button class="icon-btn theme-toggle" type="button" id="theme-toggle" aria-label="Switch to light theme">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> JSON Formatter &amp; Validator</p>
+      <h1 id="hero-title">Format, validate and <span class="accent">explore JSON</span></h1>
+      <p class="lede">
+        Paste or drop a file to beautify or minify it. Errors point to the exact line and column.
+        Browse the data as a tree, copy the path to any value, sort keys, and convert to YAML or CSV.
+      </p>
+      <ul class="chips" aria-label="Highlights">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Runs entirely in your browser</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-wifi-off"/></svg> Works offline</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> Exact error line and column</li>
+      </ul>
+    </section>
+
+    <section class="wrap tool" id="tool" aria-label="JSON tool">
+      <div class="toolbar panel" role="toolbar" aria-label="Formatting options">
+        <div class="row">
+          <button class="btn btn-primary" type="button" id="format-btn" aria-keyshortcuts="Control+Enter Meta+Enter">
+            <svg class="icon" aria-hidden="true"><use href="#i-format"/></svg>Format
+          </button>
+          <button class="btn btn-ghost" type="button" id="minify-btn" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter">
+            <svg class="icon" aria-hidden="true"><use href="#i-minify"/></svg>Minify
+          </button>
+        </div>
+        <div class="row">
+          <label class="inline-field" for="indent">
+            <span>Indent</span>
+            <select class="select select-sm" id="indent">
+              <option value="2">2 spaces</option>
+              <option value="4">4 spaces</option>
+              <option value="tab">Tabs</option>
+            </select>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="sort-keys">
+            <span>Sort keys</span>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn btn-ghost btn-sm" type="button" id="open-btn" aria-keyshortcuts="Control+O Meta+O">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Open file
+          </button>
+          <input type="file" id="file-input" accept=".json,.yaml,.yml,.txt,.geojson,application/json,text/yaml,text/plain" hidden>
+          <button class="btn btn-ghost btn-sm" type="button" id="sample-btn">
+            <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Sample
+          </button>
+          <button class="btn btn-ghost btn-sm" type="button" id="clear-btn">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="panes">
+        <div class="panel pane" id="input-pane">
+          <div class="pane-head">
+            <h2 id="input-title">Input</h2>
+            <div class="segmented" role="radiogroup" aria-label="Input format">
+              <label><input type="radio" name="input-format" value="json" checked><span>JSON</span></label>
+              <label><input type="radio" name="input-format" value="yaml"><span>YAML</span></label>
+            </div>
+          </div>
+
+          <div class="editor" id="editor">
+            <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
+            <textarea class="code-input" id="input" aria-labelledby="input-title" aria-describedby="input-hint status"
+              spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"
+              placeholder='Paste JSON here, or drop a .json file. For example: {"name": "Ada", "skills": ["math", "code"]}'></textarea>
+            <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+              <span>Drop the file to open it</span>
+            </div>
+          </div>
+          <p class="hint" id="input-hint">
+            <span id="file-info"></span>
+            Press <kbd>Tab</kbd> to leave the editor. Files are read on your device and never uploaded.
+          </p>
+
+          <div class="status" id="status" role="status" aria-live="polite" aria-atomic="true">
+            <p class="status-line"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>Waiting for input.</span></p>
+          </div>
+          <div class="error-box" id="error-box" hidden>
+            <pre class="error-snippet" id="error-snippet"></pre>
+            <button class="btn btn-ghost btn-sm" type="button" id="goto-error">
+              <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Go to error
+            </button>
+          </div>
+        </div>
+
+        <div class="panel pane" id="output-pane">
+          <div class="pane-head">
+            <h2 id="output-title" class="sr-only">Output</h2>
+            <div class="tabs" role="tablist" aria-label="Output view">
+              <button class="tab" role="tab" type="button" id="tab-text" aria-controls="panel-text" aria-selected="true" aria-keyshortcuts="Alt+1">Formatted</button>
+              <button class="tab" role="tab" type="button" id="tab-tree" aria-controls="panel-tree" aria-selected="false" tabindex="-1" aria-keyshortcuts="Alt+2">Tree</button>
+              <button class="tab" role="tab" type="button" id="tab-yaml" aria-controls="panel-yaml" aria-selected="false" tabindex="-1" aria-keyshortcuts="Alt+3">YAML</button>
+              <button class="tab" role="tab" type="button" id="tab-csv" aria-controls="panel-csv" aria-selected="false" tabindex="-1" aria-keyshortcuts="Alt+4">CSV</button>
+            </div>
+            <div class="row pane-actions">
+              <button class="btn btn-ghost btn-sm" type="button" id="copy-btn" aria-keyshortcuts="Alt+Shift+C">
+                <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy
+              </button>
+              <button class="btn btn-ghost btn-sm" type="button" id="download-btn" aria-keyshortcuts="Control+S Meta+S">
+                <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download
+              </button>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-text" aria-labelledby="tab-text">
+            <pre class="code-output" id="out-text" tabindex="0" aria-label="Formatted JSON"><code></code></pre>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-tree" aria-labelledby="tab-tree" hidden>
+            <div class="tree-bar">
+              <div class="row">
+                <button class="btn btn-ghost btn-sm" type="button" id="expand-all"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>Expand all</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="collapse-all"><svg class="icon" aria-hidden="true"><use href="#i-collapse"/></svg>Collapse all</button>
+              </div>
+              <div class="path-bar">
+                <svg class="icon" aria-hidden="true"><use href="#i-path"/></svg>
+                <output class="path-text mono" id="path-text" aria-label="Path of the selected node">$</output>
+                <button class="btn btn-ghost btn-sm" type="button" id="copy-path" title="Copy as JSONPath, like $.items[0].name">Copy JSONPath</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="copy-js-path" title="Copy as a JavaScript accessor, like data.items[0].name">Copy JS path</button>
+              </div>
+            </div>
+            <ul class="tree" id="tree" role="tree" aria-label="JSON tree"></ul>
+            <p class="hint tree-hint">Use the arrow keys to move, <kbd>→</kbd> to expand, <kbd>←</kbd> to collapse and <kbd>C</kbd> to copy the path of the selected node.</p>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-yaml" aria-labelledby="tab-yaml" hidden>
+            <pre class="code-output" id="out-yaml" tabindex="0" aria-label="YAML output"><code></code></pre>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-csv" aria-labelledby="tab-csv" hidden>
+            <div class="csv-bar row">
+              <label class="inline-field" for="csv-delimiter">
+                <span>Delimiter</span>
+                <select class="select select-sm" id="csv-delimiter">
+                  <option value=",">Comma</option>
+                  <option value=";">Semicolon</option>
+                  <option value="tab">Tab</option>
+                </select>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="csv-flatten" checked>
+                <span>Flatten nested objects</span>
+              </label>
+              <p class="hint csv-source" id="csv-source"></p>
+            </div>
+            <pre class="code-output" id="out-csv" tabindex="0" aria-label="CSV output"><code></code></pre>
+          </div>
+
+          <p class="output-meta hint" id="output-meta"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap help" aria-labelledby="help-title">
+      <div class="help-grid">
+        <div class="panel">
+          <h2 id="help-title">How to use</h2>
+          <ol class="steps">
+            <li><strong>Add your JSON.</strong> Paste it, type it, open a file or drop one onto the editor. Choose YAML above the editor to convert YAML to JSON.</li>
+            <li><strong>Check it.</strong> The status line says whether it is valid. If not, it names the problem with the line and column, and <em>Go to error</em> puts the cursor there.</li>
+            <li><strong>Format or minify.</strong> Pick 2 spaces, 4 spaces or tabs. Turn on <em>Sort keys</em> to order object keys A to Z at every level.</li>
+            <li><strong>Explore.</strong> Open the <em>Tree</em> tab to expand and collapse objects and arrays. Select any value and copy its path, like <code>$.items[0].name</code>.</li>
+            <li><strong>Convert and save.</strong> Use the <em>YAML</em> or <em>CSV</em> tab, then copy or download the result.</li>
+          </ol>
+        </div>
+
+        <div class="panel" aria-labelledby="keys-title">
+          <h2 id="keys-title"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg> Keyboard shortcuts</h2>
+          <dl class="keys">
+            <div><dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Format</dd></div>
+            <div><dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd></dt><dd>Minify</dd></div>
+            <div><dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>O</kbd></dt><dd>Open a file</dd></div>
+            <div><dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>S</kbd></dt><dd>Download the output</dd></div>
+            <div><dt><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></dt><dd>Copy the output</dd></div>
+            <div><dt><kbd>Alt</kbd> + <kbd>1</kbd> to <kbd>4</kbd></dt><dd>Formatted, Tree, YAML, CSV</dd></div>
+            <div><dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Move through the tree</dd></div>
+            <div><dt><kbd>C</kbd> (in the tree)</dt><dd>Copy the selected path</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="panel faq">
+        <h2 id="faq-title">Good to know</h2>
+        <div class="faq-grid">
+          <div>
+            <h3>Is my data sent anywhere?</h3>
+            <p>No. Parsing, formatting and conversion all happen in this page with plain JavaScript. There are no servers, no analytics and no third-party scripts, and it keeps working offline once loaded.</p>
+          </div>
+          <div>
+            <h3>Does formatting change my numbers or key order?</h3>
+            <p>Format and minify work on the text itself, so big numbers, key order and even duplicate keys stay exactly as written. Sorting keys and converting to YAML or CSV read the data first, which rounds numbers beyond about 15 to 17 significant digits.</p>
+          </div>
+          <div>
+            <h3>How big a file can it handle?</h3>
+            <p>Several megabytes is fine. Above about 3 MB the page stops validating while you type and waits for <em>Format</em>, colours are skipped for large output, and the tree only builds the rows you open, in groups of 100.</p>
+          </div>
+          <div>
+            <h3>Which YAML is supported?</h3>
+            <p>JSON to YAML works for any JSON. YAML to JSON reads a safe, common subset: mappings, lists, quoted and plain values, block text with <code>|</code> and <code>&gt;</code>, and one-line <code>[ ]</code> and <code>{ }</code>. Anchors, aliases and tags are refused with a clear message.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="privacy">
+        <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+        <span>Everything runs in your browser. Your JSON is never uploaded or stored, and there is no tracking. Only your theme and formatting choices are saved, on this device.</span>
+      </p>
+      <p>
+        Built by <a href="https://www.asimsaleem.dev">Muhammad Asim Saleem</a>
+        &middot; <a href="https://github.com/asimcreative/json-formatter-tool">Source on GitHub</a>
+        &middot; MIT License
+      </p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('file-banner').hidden = false;
+    }
+  </script>
+</body>
+</html>
