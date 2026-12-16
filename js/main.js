@@ -1,4 +1,5 @@
-import { parseJson, errorContext } from './lib/parse.js';
+import { parseJson, errorContext, lineColumnToOffset } from './lib/parse.js';
+import { tryParseYaml } from './lib/yaml-parse.js';
 import { indentUnit, reformatJson, stringifyJson, sortKeysDeep } from './lib/format.js';
 import { highlightJson } from './lib/highlight.js';
 import { utf8Length, formatBytes, lineCount, liveDelay, LIMITS } from './lib/size.js';
@@ -124,6 +125,11 @@ function analyze({ announceResult = false } = {}) {
 
   if (state.source.trim() === '') {
     state.result = null;
+  } else if (state.format === 'yaml') {
+    const result = tryParseYaml(state.source);
+    state.result = result.ok
+      ? result
+      : { ok: false, error: { ...result.error, offset: lineColumnToOffset(state.source, result.error.line, result.error.column) } };
   } else {
     state.result = parseJson(state.source);
   }
@@ -180,7 +186,9 @@ function renderStatus() {
 
   const result = state.result;
   if (!result) {
-    statusBox.replaceChildren(statusLine('spark', ['Waiting for input. Paste JSON, open a file or load the sample.']));
+    statusBox.replaceChildren(
+      statusLine('spark', [`Waiting for input. Paste ${name}, open a file or load the sample.`]),
+    );
     return;
   }
 
@@ -452,6 +460,28 @@ $('clear-btn').addEventListener('click', () => {
   analyze();
   textarea.focus();
 });
+
+const PLACEHOLDER = {
+  json: 'Paste JSON here, or drop a .json file. For example: {"name": "Ada", "skills": ["math", "code"]}',
+  yaml: 'Paste YAML here, or drop a .yaml file. For example:\nname: Ada\nskills:\n  - math\n  - code',
+};
+
+/** @param {'json' | 'yaml'} format */
+function setFormat(format) {
+  state.format = format;
+  const radio = /** @type {HTMLInputElement | null} */ (document.querySelector(`input[name="input-format"][value="${format}"]`));
+  if (radio) radio.checked = true;
+  textarea.placeholder = PLACEHOLDER[format];
+  textarea.setAttribute('aria-label', `${FORMAT_NAME[format]} input`);
+}
+
+for (const radio of document.querySelectorAll('input[name="input-format"]')) {
+  radio.addEventListener('change', (event) => {
+    const value = /** @type {HTMLInputElement} */ (event.target).value;
+    setFormat(value === 'yaml' ? 'yaml' : 'json');
+    analyze({ announceResult: true });
+  });
+}
 
 indentSelect.addEventListener('change', () => {
   prefs.indent = indentSelect.value;
