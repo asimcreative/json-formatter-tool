@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseJson, findSyntaxError, offsetToLineColumn, errorContext, stripBom } from '../js/lib/parse.js';
+import { parseJson, findSyntaxError, offsetToLineColumn, lineColumnToOffset, errorContext, stripBom } from '../js/lib/parse.js';
 
 test('parses valid JSON with the native parser', () => {
   const result = parseJson('{"a": [1, 2.5, -3e2, true, false, null, "x"]}');
@@ -138,4 +138,15 @@ test('errorContext trims long lines around the error', () => {
   assert.equal(snippet, '…xxxxxxxxxx!yyyyyyyyyy…');
   assert.equal(caret.length - 1, 11);
   assert.equal(snippet[caret.length - 1], '!');
+});
+
+test('lineColumnToOffset is the inverse of offsetToLineColumn', () => {
+  for (const text of ['abc', 'a\nbc\n\nd', 'a\r\nbc\r\nd', 'a\rb\rc', '{\n  "a": 1\n}']) {
+    for (let offset = 0; offset <= text.length; offset++) {
+      if (text[offset - 1] === '\r' && text[offset] === '\n') continue;
+      const { line, column } = offsetToLineColumn(text, offset);
+      assert.equal(lineColumnToOffset(text, line, column), offset, `${JSON.stringify(text)} @ ${offset}`);
+    }
+  }
+  assert.equal(lineColumnToOffset('ab', 9, 9), 2);
 });

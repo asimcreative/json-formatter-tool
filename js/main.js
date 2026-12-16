@@ -1,0 +1,364 @@
+import { parseJson, errorContext } from './lib/parse.js';
+import { indentUnit, reformatJson, stringifyJson } from './lib/format.js';
+import { highlightJson } from './lib/highlight.js';
+import { utf8Length, formatBytes, lineCount, liveDelay, LIMITS } from './lib/size.js';
+import { countNodes } from './lib/tree-model.js';
+import { actionFor } from './lib/shortcuts.js';
+import { initTheme } from './ui/theme.js';
+import { el, icon, showToast, announce, copyWithToast, downloadText } from './ui/dom.js';
+import { createEditor } from './ui/editor.js';
+import { initTabs } from './ui/tabs.js';
+
+/** @param {string} id */
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+// ----- Preferences (formatting choices only; the input is never stored) -----
+
+const PREFS_KEY = 'jft-prefs';
+const DEFAULT_PREFS = { indent: '2', sortKeys: false };
+
+/** @returns {typeof DEFAULT_PREFS} */
+function loadPrefs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}');
+    return {
+      indent: ['2', '4', 'tab'].includes(saved.indent) ? saved.indent : DEFAULT_PREFS.indent,
+      sortKeys: saved.sortKeys === true,
+    };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Storage may be disabled; the choices still apply to this visit.
+  }
+}
+
+const prefs = loadPrefs();
+
+// ----- State -----
+
+/**
+ * @typedef {{ ok: true, value: unknown } | { ok: false, error: { message: string, line: number, column: number, offset: number } }} Result
+ */
+
+const state = {
+  /** @type {'json' | 'yaml'} */
+  format: 'json',
+  /** @type {'pretty' | 'minified'} */
+  mode: 'pretty',
+  tab: 'text',
+  source: '',
+  /** @type {Result | null} */
+  result: null,
+  /** True while input is too large to check on every keystroke and has changed since the last check. */
+  pending: false,
+  /** @type {Map<string, { text: string, meta: string } | { problem: string }>} */
+  cache: new Map(),
+  /** @type {boolean | null} */
+  lastValid: null,
+};
+
+// ----- Elements -----
+
+const textarea = /** @type {HTMLTextAreaElement} */ ($('input'));
+const editor = createEditor(textarea, $('gutter'));
+const statusBox = $('status');
+const errorBox = $('error-box');
+const errorSnippet = $('error-snippet');
+const indentSelect = /** @type {HTMLSelectElement} */ ($('indent'));
+const sortKeysBox = /** @type {HTMLInputElement} */ ($('sort-keys'));
+const outputMeta = $('output-meta');
+
+indentSelect.value = prefs.indent;
+sortKeysBox.checked = prefs.sortKeys;
+
+initTheme(/** @type {HTMLButtonElement} */ ($('theme-toggle')));
+
+/**
+ * @param {number} count
+ * @param {string} noun
+ */
+function plural(count, noun) {
+  return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+// ----- Analysis -----
+
+const FORMAT_NAME = { json: 'JSON', yaml: 'YAML' };
+
+/**
+ * Parses the current input and refreshes the status and the visible output.
+ *
+ * @param {{ announceResult?: boolean }} [options]
+ */
+function analyze({ announceResult = false } = {}) {
+  clearTimeout(liveTimer);
+  state.source = editor.value;
+  state.cache.clear();
+  state.pending = false;
+
+  if (state.source.trim() === '') {
+    state.result = null;
+  } else {
+    state.result = parseJson(state.source);
+  }
+
+  renderStatus();
+  renderOutput();
+
+  const valid = state.result ? state.result.ok : null;
+  if (announceResult || (valid !== null && valid !== state.lastValid)) {
+    announceStatus(announceResult);
+  }
+  state.lastValid = valid;
+}
+
+let liveTimer = 0;
+
+function onInput() {
+  editor.updateGutter();
+  clearTimeout(liveTimer);
+  const delay = liveDelay(editor.value.length);
+  if (delay === null) {
+    state.pending = true;
+    renderStatus();
+    return;
+  }
+  // Check shortly after typing stops; large input waits a little longer.
+  liveTimer = window.setTimeout(() => analyze(), delay);
+}
+
+// ----- Status -----
+
+/**
+ * @param {'spark' | 'check' | 'alert'} iconName
+ * @param {Array<Node | string>} parts
+ */
+function statusLine(iconName, parts) {
+  return el('p', { class: 'status-line' }, icon(iconName), el('span', {}, ...parts));
+}
+
+function renderStatus() {
+  const name = FORMAT_NAME[state.format];
+  statusBox.classList.remove('is-valid', 'is-invalid');
+  errorBox.hidden = true;
+  editor.setInvalid(false);
+
+  if (state.pending) {
+    statusBox.replaceChildren(
+      statusLine('spark', [
+        `Large input (${formatBytes(utf8Length(editor.value))}). Checking pauses while you type; press Format to check it.`,
+      ]),
+    );
+    return;
+  }
+
+  const result = state.result;
+  if (!result) {
+    statusBox.replaceChildren(statusLine('spark', ['Waiting for input. Paste JSON, open a file or load the sample.']));
+    return;
+  }
+
+  if (result.ok) {
+    statusBox.classList.add('is-valid');
+    const { nodes, depth, complete } = countNodes(result.value, 2_000_000);
+    const details = [
+      (complete ? '' : 'over ') + plural(nodes, 'value'),
+      `depth ${depth}`,
+      formatBytes(utf8Length(state.source)),
+      plural(lineCount(state.source), 'line'),
+    ];
+    statusBox.replaceChildren(statusLine('check', [el('strong', { text: `Valid ${name}` }), ` · ${details.join(' · ')}`]));
+    return;
+  }
+
+  const { message, line, column, offset } = result.error;
+  statusBox.classList.add('is-invalid');
+  editor.setInvalid(true);
+  statusBox.replaceChildren(
+    statusLine('alert', [el('strong', { text: `Invalid ${name}` }), ` at line ${line}, column ${column}: ${message}`]),
+  );
+  const { snippet, caret } = errorContext(state.source, offset);
+  errorSnippet.replaceChildren(
+    document.createTextNode(`${String(line).padStart(4)} | ${snippet}\n`),
+    el('span', { class: 'caret', text: `${' '.repeat(4)} | ${caret}` }),
+  );
+  errorBox.hidden = false;
+}
+
+/** @param {boolean} explicit */
+function announceStatus(explicit) {
+  const result = state.result;
+  const name = FORMAT_NAME[state.format];
+  if (!result) {
+    if (explicit) announce('The input is empty.');
+    return;
+  }
+  if (result.ok) {
+    announce(explicit && state.mode === 'minified' ? `Valid ${name}. Minified output is ready.` : `Valid ${name}.`);
+  } else {
+    const { message, line, column } = result.error;
+    announce(`Invalid ${name} at line ${line}, column ${column}: ${message}`);
+  }
+}
+
+// ----- Output -----
+
+/** @returns {string} */
+function indentLabel() {
+  return prefs.indent === 'tab' ? 'tabs' : `${prefs.indent} spaces`;
+}
+
+/**
+ * Builds (and caches) the text for a tab.
+ *
+ * @param {string} tab
+ * @returns {{ text: string, meta: string } | { problem: string } | null}
+ */
+function outputFor(tab) {
+  const result = state.result;
+  if (!result) return null;
+  if (!result.ok) return { problem: `Fix the error in the input to see the ${tab === 'text' ? 'formatted output' : 'result'}.` };
+
+  const cached = state.cache.get(tab);
+  if (cached) return cached;
+
+  /** @type {{ text: string, meta: string } | { problem: string }} */
+  let output;
+  if (tab === 'text') {
+    const unit = state.mode === 'pretty' ? indentUnit(prefs.indent) : '';
+    // Re-indenting the original text keeps big numbers and key order exact.
+    const text =
+      state.format === 'json' && !prefs.sortKeys
+        ? reformatJson(state.source, unit)
+        : stringifyJson(result.value, { indent: unit, sortKeys: prefs.sortKeys });
+    const parts = [state.mode === 'pretty' ? `Formatted with ${indentLabel()}` : 'Minified'];
+    if (prefs.sortKeys) parts.push('keys sorted');
+    parts.push(plural(lineCount(text), 'line'), formatBytes(utf8Length(text)));
+    output = { text, meta: parts.join(' · ') };
+  } else {
+    output = { problem: 'This view is not available yet.' };
+  }
+
+  state.cache.set(tab, output);
+  return output;
+}
+
+/**
+ * @param {HTMLElement} pre
+ * @param {ReturnType<typeof outputFor>} output
+ * @param {boolean} highlight
+ */
+function fillCode(pre, output, highlight) {
+  const code = /** @type {HTMLElement} */ (pre.firstElementChild);
+  if (!output) {
+    code.replaceChildren(el('span', { class: 'placeholder', text: 'The result appears here.' }));
+    return;
+  }
+  if ('problem' in output) {
+    code.replaceChildren(el('span', { class: 'problem', text: output.problem }));
+    return;
+  }
+  if (highlight && output.text.length <= LIMITS.highlight) code.innerHTML = highlightJson(output.text);
+  else code.textContent = output.text;
+}
+
+function renderOutput() {
+  const output = outputFor(state.tab);
+  outputMeta.textContent = output && 'meta' in output ? output.meta : '';
+
+  if (state.tab === 'text') fillCode($('out-text'), output, true);
+}
+
+// ----- Actions -----
+
+/** @param {'pretty' | 'minified'} mode */
+function run(mode) {
+  state.mode = mode;
+  analyze({ announceResult: true });
+  if (state.tab !== 'text' && state.tab !== 'tree') tabs.select('text');
+}
+
+function currentOutput() {
+  const output = outputFor(state.tab);
+  return output && 'text' in output ? output : null;
+}
+
+async function copyOutput() {
+  const output = currentOutput();
+  if (!output) {
+    showToast('Nothing to copy yet', 'alert');
+    return;
+  }
+  await copyWithToast(output.text, 'the output');
+}
+
+function downloadOutput() {
+  const output = currentOutput();
+  if (!output) {
+    showToast('Nothing to download yet', 'alert');
+    return;
+  }
+  const name = state.mode === 'minified' ? 'data.min.json' : 'data.json';
+  downloadText(output.text.endsWith('\n') ? output.text : output.text + '\n', name, 'application/json');
+  showToast(`Saved ${name}`);
+}
+
+// ----- Wiring -----
+
+const tabs = initTabs($('output-pane').querySelector('[role="tablist"]'), (name) => {
+  state.tab = name;
+  renderOutput();
+});
+
+textarea.addEventListener('input', onInput);
+
+$('format-btn').addEventListener('click', () => run('pretty'));
+$('minify-btn').addEventListener('click', () => run('minified'));
+$('copy-btn').addEventListener('click', copyOutput);
+$('download-btn').addEventListener('click', downloadOutput);
+
+$('goto-error').addEventListener('click', () => {
+  if (state.result && !state.result.ok) editor.goTo(state.result.error.line, state.result.error.column);
+});
+
+$('clear-btn').addEventListener('click', () => {
+  editor.value = '';
+  analyze();
+  textarea.focus();
+});
+
+indentSelect.addEventListener('change', () => {
+  prefs.indent = indentSelect.value;
+  savePrefs();
+  state.cache.clear();
+  renderOutput();
+});
+
+sortKeysBox.addEventListener('change', () => {
+  prefs.sortKeys = sortKeysBox.checked;
+  savePrefs();
+  state.cache.clear();
+  renderOutput();
+  announce(prefs.sortKeys ? 'Keys sorted A to Z.' : 'Original key order.');
+});
+
+document.addEventListener('keydown', (event) => {
+  const action = actionFor(event);
+  if (!action) return;
+  event.preventDefault();
+  if (action === 'format') run('pretty');
+  else if (action === 'minify') run('minified');
+  else if (action === 'copy') copyOutput();
+  else if (action === 'download') downloadOutput();
+  else if (action.startsWith('tab-')) tabs.select(action.slice(4), { focus: true });
+});
+
+editor.updateGutter();
+renderStatus();
+renderOutput();

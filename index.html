@@ -168,7 +168,7 @@
             Press <kbd>Tab</kbd> to leave the editor. Files are read on your device and never uploaded.
           </p>
 
-          <div class="status" id="status" role="status" aria-live="polite" aria-atomic="true">
+          <div class="status" id="status">
             <p class="status-line"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>Waiting for input.</span></p>
           </div>
           <div class="error-box" id="error-box" hidden>
@@ -314,6 +314,7 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <p class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></p>
 
   <script>
     if (location.protocol === 'file:') {

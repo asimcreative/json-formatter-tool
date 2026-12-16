@@ -74,6 +74,25 @@ export function offsetToLineColumn(text, offset) {
 }
 
 /**
+ * Character offset of a 1-based line and column. Accepts LF, CRLF and CR.
+ *
+ * @param {string} text
+ * @param {number} line
+ * @param {number} column
+ */
+export function lineColumnToOffset(text, line, column) {
+  let offset = 0;
+  for (let current = 1; current < line && offset < text.length; current++) {
+    const lf = text.indexOf('\n', offset);
+    const cr = text.indexOf('\r', offset);
+    if (lf === -1 && cr === -1) return text.length;
+    if (cr !== -1 && (lf === -1 || cr < lf)) offset = text[cr + 1] === '\n' ? cr + 2 : cr + 1;
+    else offset = lf + 1;
+  }
+  return Math.min(text.length, offset + Math.max(0, column - 1));
+}
+
+/**
  * The line containing `offset`, cut to a window around it, plus a caret
  * line pointing at the character. Long minified lines are trimmed with an
  * ellipsis so the snippet stays readable.
