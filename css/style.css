@@ -943,6 +943,9 @@ kbd {
   min-width: 3.2em;
   padding-inline: 10px 8px;
   overflow: hidden;
+  /* Extra room so the numbers stay aligned when the editor shows a
+     horizontal scrollbar. */
+  padding-bottom: 40px;
   border-right: 1px solid var(--border);
   color: var(--text-faint);
   text-align: right;
@@ -1456,6 +1459,26 @@ kbd {
 
   .tab {
     padding: 6px 9px;
+  }
+}
+
+/* ---------- Forced colours (Windows high contrast) ---------- */
+
+@media (forced-colors: active) {
+  .tab[aria-selected="true"],
+  .segmented input:checked + span {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+
+  [role="treeitem"][aria-selected="true"] > .node-row {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .status.is-invalid .status-line,
+  .editor.is-invalid {
+    border-width: 2px;
   }
 }
 
