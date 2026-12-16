@@ -4,6 +4,8 @@ import { highlightJson } from './lib/highlight.js';
 import { utf8Length, formatBytes, lineCount, liveDelay, LIMITS } from './lib/size.js';
 import { countNodes } from './lib/tree-model.js';
 import { toJsonPath, toJsPath, valueAt } from './lib/path.js';
+import { toYaml } from './lib/yaml-emit.js';
+import { toCsv, findTablePath, CsvError } from './lib/csv.js';
 import { actionFor } from './lib/shortcuts.js';
 import { initTheme } from './ui/theme.js';
 import { el, icon, showToast, announce, copyWithToast, downloadText } from './ui/dom.js';
@@ -17,7 +19,7 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 // ----- Preferences (formatting choices only; the input is never stored) -----
 
 const PREFS_KEY = 'jft-prefs';
-const DEFAULT_PREFS = { indent: '2', sortKeys: false };
+const DEFAULT_PREFS = { indent: '2', sortKeys: false, csvDelimiter: ',', csvFlatten: true };
 
 /** @returns {typeof DEFAULT_PREFS} */
 function loadPrefs() {
@@ -26,6 +28,8 @@ function loadPrefs() {
     return {
       indent: ['2', '4', 'tab'].includes(saved.indent) ? saved.indent : DEFAULT_PREFS.indent,
       sortKeys: saved.sortKeys === true,
+      csvDelimiter: [',', ';', 'tab'].includes(saved.csvDelimiter) ? saved.csvDelimiter : DEFAULT_PREFS.csvDelimiter,
+      csvFlatten: saved.csvFlatten !== false,
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -84,8 +88,13 @@ const indentSelect = /** @type {HTMLSelectElement} */ ($('indent'));
 const sortKeysBox = /** @type {HTMLInputElement} */ ($('sort-keys'));
 const outputMeta = $('output-meta');
 
+const csvDelimiterSelect = /** @type {HTMLSelectElement} */ ($('csv-delimiter'));
+const csvFlattenBox = /** @type {HTMLInputElement} */ ($('csv-flatten'));
+
 indentSelect.value = prefs.indent;
 sortKeysBox.checked = prefs.sortKeys;
+csvDelimiterSelect.value = prefs.csvDelimiter;
+csvFlattenBox.checked = prefs.csvFlatten;
 
 initTheme(/** @type {HTMLButtonElement} */ ($('theme-toggle')));
 
@@ -252,12 +261,41 @@ function outputFor(tab) {
     if (prefs.sortKeys) parts.push('keys sorted');
     parts.push(plural(lineCount(text), 'line'), formatBytes(utf8Length(text)));
     output = { text, meta: parts.join(' · ') };
+  } else if (tab === 'yaml') {
+    // YAML has no tab indentation, so "Tabs" falls back to 2 spaces.
+    const text = toYaml(viewValue(), { indent: prefs.indent === '4' ? 4 : 2 });
+    output = { text, meta: `YAML · ${plural(lineCount(text) - 1, 'line')} · ${formatBytes(utf8Length(text))}` };
   } else {
-    output = { problem: 'This view is not available yet.' };
+    output = csvOutput();
   }
 
   state.cache.set(tab, output);
   return output;
+}
+
+/** @returns {{ text: string, meta: string } | { problem: string }} */
+function csvOutput() {
+  const value = viewValue();
+  const path = findTablePath(value);
+  const source = $('csv-source');
+  if (path === null) {
+    source.textContent = '';
+    return {
+      problem:
+        'CSV needs an array, ideally of objects, for example [{"name": "Ada"}, {"name": "Alan"}]. No such array was found in this data.',
+    };
+  }
+  source.textContent = path.length > 0 ? `Rows from ${toJsonPath(path)}` : 'Rows from the top-level array';
+  try {
+    const { csv, rows, columns } = toCsv(valueAt(value, path), {
+      delimiter: prefs.csvDelimiter === 'tab' ? '\t' : prefs.csvDelimiter,
+      flatten: prefs.csvFlatten,
+    });
+    return { text: csv, meta: `CSV · ${plural(rows, 'row')} × ${plural(columns.length, 'column')} · ${formatBytes(utf8Length(csv))}` };
+  } catch (error) {
+    if (error instanceof CsvError) return { problem: error.message };
+    throw error;
+  }
 }
 
 /**
@@ -285,6 +323,8 @@ function renderOutput() {
 
   if (state.tab === 'text') fillCode($('out-text'), output, true);
   if (state.tab === 'tree') renderTree();
+  if (state.tab === 'yaml') fillCode($('out-yaml'), output, false);
+  if (state.tab === 'csv') fillCode($('out-csv'), output, false);
   updateCopyLabel();
 }
 
@@ -374,9 +414,19 @@ function downloadOutput() {
     showToast('Nothing to download yet', 'alert');
     return;
   }
-  const name = state.mode === 'minified' ? 'data.min.json' : 'data.json';
-  downloadText(output.text.endsWith('\n') ? output.text : output.text + '\n', name, 'application/json');
-  showToast(`Saved ${name}`);
+  const base = 'data';
+  if (state.tab === 'yaml') {
+    downloadText(output.text, `${base}.yaml`, 'application/yaml');
+    showToast(`Saved ${base}.yaml`);
+  } else if (state.tab === 'csv') {
+    // A byte order mark helps Excel detect UTF-8.
+    downloadText('\ufeff' + output.text, `${base}.csv`, 'text/csv');
+    showToast(`Saved ${base}.csv`);
+  } else {
+    const name = state.mode === 'minified' ? `${base}.min.json` : `${base}.json`;
+    downloadText(output.text.endsWith('\n') ? output.text : output.text + '\n', name, 'application/json');
+    showToast(`Saved ${name}`);
+  }
 }
 
 // ----- Wiring -----
@@ -417,6 +467,20 @@ sortKeysBox.addEventListener('change', () => {
   state.view = null;
   renderOutput();
   announce(prefs.sortKeys ? 'Keys sorted A to Z.' : 'Original key order.');
+});
+
+csvDelimiterSelect.addEventListener('change', () => {
+  prefs.csvDelimiter = csvDelimiterSelect.value;
+  savePrefs();
+  state.cache.delete('csv');
+  renderOutput();
+});
+
+csvFlattenBox.addEventListener('change', () => {
+  prefs.csvFlatten = csvFlattenBox.checked;
+  savePrefs();
+  state.cache.delete('csv');
+  renderOutput();
 });
 
 $('expand-all').addEventListener('click', () => {
