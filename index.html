@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JSON Formatter &amp; Validator: format, minify, tree view, JSON to YAML and CSV</title>
-  <meta name="description" content="Free online JSON formatter and validator. Beautify or minify JSON, find errors by exact line and column, browse a collapsible tree, copy JSONPath, sort keys and convert JSON to YAML or CSV. Runs entirely in your browser.">
+  <title>JSON Formatter and Validator Online (Free, No Upload)</title>
+  <meta name="description" content="Free online JSON formatter and validator. Beautify or minify JSON, find errors by line and column, view a tree and convert to YAML or CSV in your browser.">
   <meta name="author" content="Muhammad Asim Saleem">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#030807" media="(prefers-color-scheme: dark)">
@@ -12,13 +12,89 @@
   <link rel="canonical" href="https://asimcreative.github.io/json-formatter-tool/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="JSON Formatter &amp; Validator">
-  <meta property="og:title" content="JSON Formatter &amp; Validator: format, validate, tree view, YAML and CSV">
-  <meta property="og:description" content="Beautify, minify and validate JSON with exact error positions, browse it as a tree, copy paths and convert to YAML or CSV. Free, offline, nothing leaves your browser.">
+  <meta property="og:title" content="JSON Formatter and Validator Online (Free, No Upload)">
+  <meta property="og:description" content="Beautify, minify and validate JSON with exact error positions, browse it as a tree, copy paths and convert to YAML or CSV. Nothing leaves your browser.">
   <meta property="og:url" content="https://asimcreative.github.io/json-formatter-tool/">
+  <meta property="og:image" content="https://asimcreative.github.io/json-formatter-tool/docs/screenshot.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="800">
+  <meta property="og:image:alt" content="JSON Formatter and Validator with formatted JSON next to the input editor">
   <meta property="og:locale" content="en_US">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="JSON Formatter &amp; Validator">
-  <meta name="twitter:description" content="Format, minify and validate JSON with line and column errors, tree view, JSONPath copy and JSON to YAML / CSV. Runs in your browser.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JSON Formatter and Validator Online (Free, No Upload)">
+  <meta name="twitter:description" content="Format, minify and validate JSON with line and column errors, tree view, JSONPath copy and JSON to YAML or CSV. Runs in your browser.">
+  <meta name="twitter:image" content="https://asimcreative.github.io/json-formatter-tool/docs/screenshot.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "JSON Formatter & Validator",
+    "url": "https://asimcreative.github.io/json-formatter-tool/",
+    "description": "Free online JSON formatter and validator. Beautify or minify JSON, find errors by line and column, browse a collapsible tree, copy JSONPath, sort keys and convert JSON to YAML or CSV. Runs entirely in the browser.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any (web browser)",
+    "browserRequirements": "Requires JavaScript",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" },
+    "image": "https://asimcreative.github.io/json-formatter-tool/docs/screenshot.png",
+    "codeRepository": "https://github.com/asimcreative/json-formatter-tool",
+    "license": "https://opensource.org/licenses/MIT",
+    "author": {
+      "@type": "Person",
+      "name": "Muhammad Asim Saleem",
+      "url": "https://www.asimsaleem.dev",
+      "sameAs": ["https://github.com/asimcreative", "https://www.linkedin.com/in/asimcreative"]
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is this JSON formatter free and private?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. It is free and open source, and parsing, formatting and conversion all happen in this page with plain JavaScript. There are no servers, no analytics and no third-party scripts, and it keeps working offline once loaded."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I find the error in invalid JSON?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Paste the JSON and read the status line. It names the problem in plain words, such as a missing comma, a trailing comma, single quotes or an unquoted key, with the line and column, shows the line with a caret, and Go to error puts the cursor on it."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I convert JSON to CSV or YAML?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The CSV tab turns an array of objects into CSV (nested objects become dotted columns) and the YAML tab writes YAML. Choose YAML above the editor to convert YAML to JSON; it reads a safe, common subset and refuses anchors, aliases and tags with a clear message."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does formatting change my numbers or key order?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Format and minify work on the text itself, so big numbers, key order and even duplicate keys stay exactly as written. Sort keys, the tree, YAML and CSV read the data first, but numbers that JavaScript would round (such as 12345678901234567890) are kept exactly as written there too."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How big a JSON file can it handle?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Several megabytes is fine; it was tested with a 5 MB file. Above about 3 MB the page stops validating while you type and waits for Format, colours are skipped for large output, and the tree only builds the rows you open, in groups of 100."
+        }
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <script>
@@ -93,11 +169,8 @@
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
       <p class="eyebrow"><span class="dot" aria-hidden="true"></span> JSON Formatter &amp; Validator</p>
-      <h1 id="hero-title">Format, validate and <span class="accent">explore JSON</span></h1>
-      <p class="lede">
-        Paste or drop a file to beautify or minify it. Errors point to the exact line and column.
-        Browse the data as a tree, copy the path to any value, sort keys, and convert to YAML or CSV.
-      </p>
+      <h1 id="hero-title">JSON Formatter and Validator <span class="accent">online</span></h1>
+      <p class="lede">A free JSON formatter, beautifier and validator that runs in your browser. Paste or drop a file to beautify or minify it, see errors with the exact line and column, browse the data as a tree, and convert JSON to YAML or CSV.</p>
       <ul class="chips" aria-label="Highlights">
         <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Runs entirely in your browser</li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-wifi-off"/></svg> Works offline</li>
@@ -278,26 +351,36 @@
             <div><dt><kbd>C</kbd> (in the tree)</dt><dd>Copy the selected path</dd></div>
           </dl>
         </div>
+
+        <div class="panel about" aria-labelledby="about-title">
+          <h2 id="about-title">About this JSON formatter</h2>
+          <p>JSON Formatter &amp; Validator is a free, open-source tool by <a href="https://www.asimsaleem.dev">Muhammad Asim Saleem</a> for developers who need to read, fix or convert JSON quickly. It beautifies and minifies JSON, checks it with clear error messages, shows it as a collapsible tree with copyable JSONPath, and converts JSON to YAML or CSV and YAML back to JSON.</p>
+          <p>It is a single static page with no server and no tracking, so your data stays on your device. The <a href="https://github.com/asimcreative/json-formatter-tool">source code is on GitHub</a> under the MIT License.</p>
+        </div>
       </div>
 
-      <div class="panel faq">
-        <h2 id="faq-title">Good to know</h2>
+      <div class="panel faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
         <div class="faq-grid">
           <div>
-            <h3>Is my data sent anywhere?</h3>
-            <p>No. Parsing, formatting and conversion all happen in this page with plain JavaScript. There are no servers, no analytics and no third-party scripts, and it keeps working offline once loaded.</p>
+            <h3>Is this JSON formatter free and private?</h3>
+            <p>Yes. It is free and open source, and parsing, formatting and conversion all happen in this page with plain JavaScript. There are no servers, no analytics and no third-party scripts, and it keeps working offline once loaded.</p>
+          </div>
+          <div>
+            <h3>How do I find the error in invalid JSON?</h3>
+            <p>Paste the JSON and read the status line. It names the problem in plain words, such as a missing comma, a trailing comma, single quotes or an unquoted key, with the line and column, shows the line with a caret, and <em>Go to error</em> puts the cursor on it.</p>
+          </div>
+          <div>
+            <h3>Can I convert JSON to CSV or YAML?</h3>
+            <p>Yes. The <em>CSV</em> tab turns an array of objects into CSV (nested objects become dotted columns) and the <em>YAML</em> tab writes YAML. Choose YAML above the editor to convert YAML to JSON; it reads a safe, common subset and refuses anchors, aliases and tags with a clear message.</p>
           </div>
           <div>
             <h3>Does formatting change my numbers or key order?</h3>
-            <p>Format and minify work on the text itself, so big numbers, key order and even duplicate keys stay exactly as written. Sort keys, the tree, YAML and CSV read the data first, but numbers that JavaScript would round (such as <code>12345678901234567890</code> or <code>0.10000000000000000001</code>) are kept exactly as written there too. Duplicate keys keep only the last value in those views.</p>
+            <p>Format and minify work on the text itself, so big numbers, key order and even duplicate keys stay exactly as written. Sort keys, the tree, YAML and CSV read the data first, but numbers that JavaScript would round (such as <code>12345678901234567890</code>) are kept exactly as written there too.</p>
           </div>
           <div>
-            <h3>How big a file can it handle?</h3>
-            <p>Several megabytes is fine. Above about 3 MB the page stops validating while you type and waits for <em>Format</em>, colours are skipped for large output, and the tree only builds the rows you open, in groups of 100.</p>
-          </div>
-          <div>
-            <h3>Which YAML is supported?</h3>
-            <p>JSON to YAML works for any JSON. YAML to JSON reads a safe, common subset: mappings, lists, quoted and plain values, block text with <code>|</code> and <code>&gt;</code>, and one-line <code>[ ]</code> and <code>{ }</code>. Anchors, aliases and tags are refused with a clear message.</p>
+            <h3>How big a JSON file can it handle?</h3>
+            <p>Several megabytes is fine; it was tested with a 5 MB file. Above about 3 MB the page stops validating while you type and waits for <em>Format</em>, colours are skipped for large output, and the tree only builds the rows you open, in groups of 100.</p>
           </div>
         </div>
       </div>
