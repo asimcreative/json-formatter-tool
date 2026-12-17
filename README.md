@@ -4,7 +4,7 @@ Format, minify and validate JSON with the exact line and column of every error, 
 
 **Live demo:** https://asimcreative.github.io/json-formatter-tool/
 
-![License: MIT](https://img.shields.io/badge/license-MIT-00a67d) ![No build step](https://img.shields.io/badge/build-none-00a67d) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-00a67d)
+[![CI](https://github.com/asimcreative/json-formatter-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/json-formatter-tool/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-00a67d) ![No build step](https://img.shields.io/badge/build-none-00a67d) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-00a67d)
 
 ## Features
 
