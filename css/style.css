@@ -222,11 +222,11 @@ p {
   stroke-linejoin: round;
 }
 
+/* Full width on every screen, with side padding only. */
 .wrap {
   width: 100%;
-  max-width: 1120px;
   margin-inline: auto;
-  padding-inline: clamp(16px, 4vw, 32px);
+  padding-inline: clamp(16px, 3vw, 48px);
 }
 
 /* ---------- Header ---------- */
@@ -357,7 +357,7 @@ p {
 }
 
 .hero h1 {
-  max-width: 17ch;
+  max-width: 20ch;
   margin: 18px auto 0;
   font-size: clamp(2rem, 5.4vw, 3.5rem);
   font-weight: 750;
@@ -798,10 +798,6 @@ fieldset {
 .tok-punct { color: var(--tok-punct); }
 
 /* ---------- Panels ---------- */
-
-.wrap {
-  max-width: 1280px;
-}
 
 .panel {
   min-width: 0;
@@ -1347,14 +1343,16 @@ kbd {
 
 .help-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   gap: 16px;
 }
 
-@media (max-width: 860px) {
-  .help-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.about p {
+  color: var(--text-muted);
+}
+
+.about p + p {
+  margin-top: 10px;
 }
 
 .help h2 {
@@ -1412,14 +1410,8 @@ kbd {
 
 .faq-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 18px 28px;
-}
-
-@media (max-width: 720px) {
-  .faq-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .faq h3 {
