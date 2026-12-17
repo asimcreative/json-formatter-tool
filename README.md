@@ -1,10 +1,12 @@
-# JSON Formatter & Validator
+# JSON Formatter & Validator: free online JSON formatter, beautifier and validator
 
-Format, minify and validate JSON with the exact line and column of every error, browse it as a collapsible tree, copy the path to any value, sort keys, and convert JSON to YAML or CSV (and YAML back to JSON). A single static page that runs entirely in your browser.
+JSON Formatter & Validator is a free, open-source online JSON formatter for developers that beautifies, minifies and validates JSON with the exact line and column of every error, shows it as a collapsible tree and converts JSON to YAML or CSV. It is a single static page built by [Muhammad Asim Saleem](https://www.asimsaleem.dev) that runs entirely in your browser, so your JSON is never uploaded.
 
-**Live demo:** https://asimcreative.github.io/json-formatter-tool/
+**Live tool:** https://asimcreative.github.io/json-formatter-tool/ · **Run locally:** `git clone https://github.com/asimcreative/json-formatter-tool.git && cd json-formatter-tool && npx serve .`
 
 [![CI](https://github.com/asimcreative/json-formatter-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/json-formatter-tool/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-00a67d) ![No build step](https://img.shields.io/badge/build-none-00a67d) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-00a67d)
+
+![JSON Formatter & Validator: minified JSON in the input editor and the formatted, syntax-highlighted result next to it](docs/screenshot.png)
 
 ## Features
 
@@ -61,6 +63,32 @@ Anchors, aliases, tags (including `!!python/object` and friends), directives, `?
 - Those views read duplicate keys the way `JSON.parse` does: the last value wins.
 - In the tree, JavaScript lists integer-like keys (`"1"`, `"20"`) before other keys. The formatted text keeps the original order, and sorted output orders every key as text.
 
+## FAQ
+
+### Is this JSON formatter free?
+
+Yes. It is free and open source under the MIT License, with no account and no ads.
+
+### Is my JSON uploaded to a server?
+
+No. Parsing, formatting and conversion all happen in the page with plain JavaScript. There is no server, no analytics and no third-party script, and the page keeps working offline once loaded.
+
+### How do I find the error in invalid JSON?
+
+Paste the JSON and read the status line. It names the problem (missing comma, trailing comma, single quotes, unquoted key and more) with the line and column, shows the line with a caret, and **Go to error** puts the cursor on it.
+
+### Can it convert JSON to CSV or YAML?
+
+Yes. The CSV tab turns an array of objects into RFC 4180 CSV with nested objects as dotted columns, and the YAML tab writes YAML. It also reads a safe subset of YAML back into JSON (see [Supported YAML](#supported-yaml)).
+
+### Does formatting change big numbers or key order?
+
+No. Format and minify re-indent the original text, so big numbers, key order and duplicate keys stay exactly as written. The other views keep numbers that JavaScript would round with their original digits (see [Accuracy notes](#accuracy-notes)).
+
+### How large a file can it handle?
+
+It was tested with a 5 MB, 600,000-line document. Above about 3 MB, checking waits for **Format** instead of running while you type.
+
 ## Run locally
 
 ES modules do not load from `file://`, so serve the folder over HTTP:
@@ -85,6 +113,7 @@ npm test
 index.html            page markup, SEO tags and help text
 css/style.css         all styles, dark and light themes
 assets/favicon.svg
+docs/screenshot.png   screenshot for this README and link previews
 js/main.js            app state and event wiring
 js/lib/               pure modules, no DOM, covered by tests
   parse.js            strict JSON validation with line and column errors
@@ -115,3 +144,5 @@ Issues and pull requests are welcome.
 ## License
 
 [MIT](LICENSE) © 2026 Muhammad Asim Saleem
+
+Built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
