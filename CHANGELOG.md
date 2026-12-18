@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Copied JSONPath now uses bracket notation for keys that contain `$`, such as `$ref` and `$schema` in JSON Schema files: `$['$ref']` instead of `$.$ref`. RFC 9535 dot shorthand only allows letters, digits and `_`, so the old path was rejected by standard JSONPath tools. The JavaScript accessor still uses `data.$ref`, which is valid JavaScript.
+
 ## 1.0.1 - 2026-12-16
 
 ### Fixed

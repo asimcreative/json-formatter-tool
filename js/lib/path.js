@@ -9,6 +9,11 @@
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
+// RFC 9535 member-name-shorthand (ASCII part): a letter or "_", then
+// letters, digits or "_". Unlike JavaScript, "$" is not allowed, so keys
+// such as "$ref" or "$schema" need bracket notation.
+const JSONPATH_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
 /**
  * JSONPath, as in RFC 9535: $.items[0].name, with bracket notation and
  * single quotes for keys that are not plain identifiers: $['first name'].
@@ -20,7 +25,7 @@ export function toJsonPath(segments) {
   let out = '$';
   for (const segment of segments) {
     if (typeof segment === 'number') out += `[${segment}]`;
-    else if (IDENTIFIER.test(segment)) out += `.${segment}`;
+    else if (JSONPATH_NAME.test(segment)) out += `.${segment}`;
     else out += `['${escapeSingleQuoted(segment)}']`;
   }
   return out;
