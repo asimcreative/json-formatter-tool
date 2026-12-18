@@ -5,7 +5,15 @@ import { toJsonPath, toJsPath, valueAt } from '../js/lib/path.js';
 test('toJsonPath uses dot notation for identifiers and indexes for arrays', () => {
   assert.equal(toJsonPath([]), '$');
   assert.equal(toJsonPath(['items', 0, 'name']), '$.items[0].name');
-  assert.equal(toJsonPath(['_id', '$ref', 'a1']), '$._id.$ref.a1');
+  assert.equal(toJsonPath(['_id', 'a1']), '$._id.a1');
+});
+
+test('toJsonPath brackets keys with "$", which RFC 9535 shorthand does not allow', () => {
+  assert.equal(toJsonPath(['_id', '$ref', 'a1']), "$._id['$ref'].a1");
+  assert.equal(toJsonPath(['$schema']), "$['$schema']");
+  assert.equal(toJsonPath(['price$']), "$['price$']");
+  // JavaScript identifiers may contain "$", so the accessor keeps dot notation.
+  assert.equal(toJsPath(['$ref']), 'data.$ref');
 });
 
 test('toJsonPath quotes keys that are not identifiers', () => {
