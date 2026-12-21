@@ -41,6 +41,13 @@ test('flattens nested objects into dotted columns and keeps arrays as JSON', () 
   assert.equal(csv, 'id,address.city,tags\r\n1,Lahore,"[""a"",""b""]"\r\n');
 });
 
+test('keeps both values when a dotted key has the same name as a nested column', () => {
+  assert.equal(toCsv([{ a: { b: 1 }, 'a.b': 2 }]).csv, 'a.b,a.b (2)\r\n1,2\r\n');
+  assert.equal(toCsv([{ 'a.b': 1, a: { b: 2 }, 'a.b (2)': 3 }]).csv, 'a.b,a.b (2),a.b (2) (2)\r\n1,2,3\r\n');
+  // Different rows never clash: the same column is used for both.
+  assert.equal(toCsv([{ a: { b: 1 } }, { 'a.b': 2 }]).csv, 'a.b\r\n1\r\n2\r\n');
+});
+
 test('can keep nested objects as JSON instead of flattening', () => {
   const { csv } = toCsv([{ a: { b: 1 } }], { flatten: false });
   assert.equal(csv, 'a\r\n"{""b"":1}"\r\n');
