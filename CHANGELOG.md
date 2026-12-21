@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Copied JSONPath now uses bracket notation for keys that contain `$`, such as `$ref` and `$schema` in JSON Schema files: `$['$ref']` instead of `$.$ref`. RFC 9535 dot shorthand only allows letters, digits and `_`, so the old path was rejected by standard JSONPath tools. The JavaScript accessor still uses `data.$ref`, which is valid JavaScript.
 - YAML input: a value such as `a: - 1`, `a: %d` or `a: ,b` is not valid YAML, but it was read as plain text (`"- 1"`). It is now refused with the line, column and a hint, as the page promises for anything outside the supported subset. `-b`, `--flag` and `-5` still work.
+- JSON to CSV no longer loses a value when a key contains a dot and matches a nested column: `[{"a": {"b": 1}, "a.b": 2}]` gave a single `a.b` column with `2`. The second value now goes in its own column, `a.b (2)`.
 
 ## 1.0.1 - 2026-12-16
 

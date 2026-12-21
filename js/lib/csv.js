@@ -66,6 +66,10 @@ function isRecord(value) {
  * Nested objects become dotted columns ("address.city"). Arrays stay in one
  * cell as JSON text, because spreading them over columns rarely helps.
  *
+ * A key that itself contains a dot can give the same column name as a nested
+ * value: { a: { b: 1 }, "a.b": 2 }. The later one becomes "a.b (2)", so both
+ * values stay in the file.
+ *
  * @param {Record<string, unknown>} object
  * @param {string} [prefix]
  * @param {Map<string, unknown>} [out]
@@ -78,10 +82,21 @@ export function flattenObject(object, prefix = '', out = new Map()) {
     if (isRecord(value) && Object.keys(value).length > 0) {
       flattenObject(/** @type {Record<string, unknown>} */ (value), column + '.', out);
     } else {
-      out.set(column, value);
+      out.set(uniqueColumn(column, out), value);
     }
   }
   return out;
+}
+
+/**
+ * @param {string} column
+ * @param {Map<string, unknown>} taken
+ * @returns {string}
+ */
+function uniqueColumn(column, taken) {
+  let name = column;
+  for (let n = 2; taken.has(name); n += 1) name = `${column} (${n})`;
+  return name;
 }
 
 /**
