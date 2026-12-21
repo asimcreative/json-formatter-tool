@@ -130,6 +130,10 @@ test('handles documents markers, empty input and top-level scalars', () => {
   assert.deepEqual(parseYaml('\uFEFFa: 1\r\nb: 2\r\n'), { a: 1, b: 2 });
 });
 
+test('plain values may start with - ? or : when no space follows', () => {
+  assert.deepEqual(parseYaml('a: -b\nb: ?q=1\nc: :x\nd: --flag\ne: -5'), { a: '-b', b: '?q=1', c: ':x', d: '--flag', e: -5 });
+});
+
 test('empty values become null', () => {
   assert.deepEqual(parseYaml('a:\nb: # nothing\nc: 1'), { a: null, b: null, c: 1 });
 });
@@ -161,6 +165,13 @@ test('rejects unsupported or unsafe features with line numbers', () => {
     ['a: "x" y', /after the closing quote/, 1],
     ['a: "\\q"', /Unknown escape/, 1],
     ['a: |x\n  t', /Invalid block scalar header/, 1],
+    ['a: - 1', /cannot start with '-'/, 1],
+    ['b: 1\na: -', /cannot start with '-'/, 2],
+    ['- ? x', /cannot start with '\?'/, 1],
+    ['a: [- b]', /cannot start with '-'/, 1],
+    ['a: %d', /cannot start with '%'/, 1],
+    ['a: ,b', /cannot start with ','/, 1],
+    ['a: ]', /cannot start with '\]'/, 1],
   ];
 
   for (const [text, pattern, line] of cases) {

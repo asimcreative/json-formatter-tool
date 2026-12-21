@@ -619,6 +619,12 @@ export function resolvePlain(text, lineIndex = 0, column = 1) {
     const json = /** @type {string} */ (toJsonNumberText(text));
     return isExactNumber(json) ? Number(json) : new JsonNumber(json);
   }
+  // YAML gives these a meaning of their own at the start of a value, so
+  // "a: - 1" is an error and not the text "- 1".
+  if (/^(?:[-?:](?:\s|$)|[%,\]}])/.test(text)) {
+    const hint = text[0] === '-' ? 'start the list on its own line, or wrap the value in quotes' : 'wrap it in quotes';
+    throw new YamlError(`A plain value cannot start with '${text[0]}'; ${hint}`, lineIndex + 1, column);
+  }
   if (/^[-+]?\.(inf|Inf|INF)$/.test(text) || /^\.(nan|NaN|NAN)$/.test(text)) {
     throw new YamlError(`'${text}' cannot be represented in JSON`, lineIndex + 1, column);
   }
