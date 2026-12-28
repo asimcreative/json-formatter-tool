@@ -42,6 +42,11 @@ export function formatBytes(bytes) {
     value /= 1024;
     unit++;
   } while (value >= 1024 && unit < units.length - 1);
+  // 1023.6 KB rounds to 1024 KB: show it in the next unit instead.
+  if (value >= 10 && Math.round(value) >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
   return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 }
 

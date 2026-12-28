@@ -16,6 +16,9 @@ test('formatBytes picks a readable unit', () => {
   assert.equal(formatBytes(200 * 1024), '200 KB');
   assert.equal(formatBytes(5 * 1024 * 1024), '5.0 MB');
   assert.equal(formatBytes(3 * 1024 ** 3), '3.0 GB');
+  assert.equal(formatBytes(1024 ** 2 - 1), '1.0 MB');
+  assert.equal(formatBytes(1024 ** 3 - 1), '1.0 GB');
+  assert.equal(formatBytes(1024 ** 2 - 1024), '1023 KB');
 });
 
 test('lineCount counts lines', () => {
